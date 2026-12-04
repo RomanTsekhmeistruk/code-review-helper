@@ -78,6 +78,13 @@
       "when": 1795537255957,
       "tag": "0010_black_hannibal_king",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796315785231,
+      "tag": "0011_adorable_juggernaut",
+      "breakpoints": true
     }
   ]
 }

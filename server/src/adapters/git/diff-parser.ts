@@ -43,7 +43,7 @@ export function parseUnifiedDiff(raw: string): UnifiedDiff {
       continue;
     }
     if (line.startsWith('--- ')) continue;
-    const hh = line.match(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/);
+    const hh = line.match(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$/);
     if (hh) {
       flushHunk();
       const newStart = Number(hh[3]);
@@ -54,6 +54,7 @@ export function parseUnifiedDiff(raw: string): UnifiedDiff {
         oldLines: hh[2] ? Number(hh[2]) : 1,
         newStart,
         newLines,
+        ...(hh[5]?.trim() ? { header: hh[5].trim() } : {}),
         newLineNumbers: [],
       };
       newLineCursor = newStart;

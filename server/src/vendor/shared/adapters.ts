@@ -178,6 +178,8 @@ export interface DiffHunk {
   oldLines: number;
   newStart: number;
   newLines: number;
+  /** Text after the second `@@` (usually the enclosing function/class), if any. */
+  header?: string;
   /** Lines present in the *new* file covered by this hunk (for grounding). */
   newLineNumbers: number[];
 }

@@ -24,3 +24,7 @@ Evidence: client/src/vendor/ui/primitives/tokens.ts:10, server/src/vendor/shared
 ## 2026-11-29 — [Context] `DevDigest Design (standalone).html` is a bundler file, not readable source
 The JSX of the design screens sits gzip+base64 inside the `__bundler/manifest` script (UUID → `{mime, compressed, data}`). To read a screen: parse that JSON, base64-decode, gunzip, and grep the text (e.g. `function FindingsPanel`). A plain `grep` on the HTML finds nothing.
 Evidence: ../DevDigest Design (standalone).html (outside the repo)
+
+## 2026-12-03 — [Context] Intent 404 is "not derived yet", handled as `null` in the query
+`usePrIntent` maps `ApiError.status === 404` to `null` (not an error) so the card shows a "Derive intent" empty state; `useDeriveIntent` is a body-less POST and writes the result via `setQueryData(['pr-intent', prId])`. Design tokens for status colours are `--ok/--warn/--crit` (not success/warning/danger).
+Evidence: client/src/lib/hooks/intent.ts, client/src/app/repos/[repoId]/pulls/[number]/_components/IntentCard/IntentCard.tsx
