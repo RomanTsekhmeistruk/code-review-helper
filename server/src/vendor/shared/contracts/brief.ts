@@ -7,11 +7,39 @@ import { z } from 'zod';
 
 // ---- Intent ----
 export const Intent = z.object({
-  intent: z.string(),
+  summary: z.string(),
   in_scope: z.array(z.string()),
   out_of_scope: z.array(z.string()),
+  risk_areas: z.array(z.string()),
+  confidence: z.number().min(0).max(1),
+  missing_context: z.array(z.string()),
 });
 export type Intent = z.infer<typeof Intent>;
+
+/** What the intent classifier LLM returns (sources are computed server-side). */
+export const IntentClassification = Intent;
+export type IntentClassification = z.infer<typeof IntentClassification>;
+
+export const IntentSourceKind = z.enum([
+  'pr_title',
+  'pr_description',
+  'linked_issue',
+  'spec',
+  'file_list',
+  'hunk_headers',
+]);
+export type IntentSourceKind = z.infer<typeof IntentSourceKind>;
+
+export const IntentSourceStatus = z.enum(['used', 'unavailable', 'skipped']);
+export type IntentSourceStatus = z.infer<typeof IntentSourceStatus>;
+
+export const IntentSource = z.object({
+  kind: IntentSourceKind,
+  ref: z.string(),
+  status: IntentSourceStatus,
+  reason: z.string().nullable(),
+});
+export type IntentSource = z.infer<typeof IntentSource>;
 
 // ---- Blast radius ----
 export const ChangedSymbol = z.object({

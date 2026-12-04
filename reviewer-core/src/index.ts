@@ -16,8 +16,13 @@ export {
   assemblePrompt,
   wrapUntrusted,
   type PromptParts,
+  type PromptIntent,
   type AssembledPrompt,
 } from './prompt.js';
+
+// Scope filter (pure) + intent-classifier prompt builder.
+export { applyScopeFilter, type ScopeFilterResult } from './scope.js';
+export { buildIntentClassifierPrompt, type IntentPromptInput } from './intent-prompt.js';
 
 // Citation grounding — the mandatory mechanical gate for diff findings.
 export { groundFindings, groundingSummary, type GroundingResult } from './grounding.js';

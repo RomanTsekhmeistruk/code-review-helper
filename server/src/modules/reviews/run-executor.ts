@@ -1,12 +1,12 @@
 import type { Container } from '../../platform/container.js';
-import type { Provider, Review, RunTrace, UnifiedDiff } from '@devdigest/shared';
+import type { PrIntentRecord, Provider, Review, RunTrace, UnifiedDiff } from '@devdigest/shared';
 import { reviewPullRequest, countBlockers } from '@devdigest/reviewer-core';
 import { RunLogger } from '../../platform/run-logger.js';
 import * as schema from '../../db/schema.js';
 import type { AgentRow } from '../../db/rows.js';
 import type { ReviewRepository, FindingRow, PullRow, ReviewRow } from './repository.js';
 import { REVIEW_STRATEGY } from './constants.js';
-import { taskLine } from './helpers.js';
+import { taskLine, toPromptIntent } from './helpers.js';
 import { loadDiff } from './diff-loader.js';
 
 /** Thrown by a run when the user cancels it mid-flight (between map files). */
@@ -32,6 +32,8 @@ export type RunOutcome = {
   findings: FindingRow[];
   grounding: string;
   raw: Review;
+  /** Structured `call: 'review'` log payload (counts/lengths only, no content). */
+  callLog: Record<string, unknown>;
 };
 
 /**
@@ -104,21 +106,31 @@ export class ReviewRunExecutor {
     }
     runLog.info(`Diff ready — ${diff.files.length} changed file(s); starting ${jobs.length} agent run(s)`);
 
+    // Shared pre-work, CALL #1: derive (or reuse, keyed by head sha) the PR
+    // intent. Never throws — on failure the reviews run without intent.
+    const intent = await runLog.step(
+      'Deriving PR intent',
+      () => this.container.intent.ensureFresh(workspaceId, pull, repo, diff, { runLog, ...(logger ? { logger } : {}) }),
+      { kind: 'tool' },
+    );
+
     for (const { agent, runId } of jobs) {
       const agentStart = Date.now();
       logger?.info(
-        { runId, agent: agent.name, provider: agent.provider, model: agent.model, prId: pull.id },
+        { call: 'review', runId, agent: agent.name, provider: agent.provider, model: agent.model, prId: pull.id },
         `review: agent "${agent.name}" started (${agent.provider}/${agent.model})`,
       );
       try {
-        const outcome = await this.runOneAgent(workspaceId, pull, repo, diff, agent, runId, runLog);
+        const outcome = await this.runOneAgent(workspaceId, pull, repo, diff, agent, runId, runLog, intent);
         logger?.info(
           {
+            call: 'review',
             runId,
             agent: agent.name,
             findings: outcome.findings.length,
             grounding: outcome.grounding,
             durationMs: Date.now() - agentStart,
+            ...outcome.callLog,
           },
           `review: agent "${agent.name}" done — ${outcome.findings.length} finding(s)`,
         );
@@ -143,6 +155,7 @@ export class ReviewRunExecutor {
     agent: AgentRow,
     runId: string,
     parentLog: RunLogger,
+    intent: { record: PrIntentRecord; mode: 'fresh' | 'cached' } | undefined,
   ): Promise<RunOutcome> {
     const start = Date.now();
     // Narrow the fanned-out pre-work logger to THIS run; the shared diff/intent
@@ -203,6 +216,9 @@ export class ReviewRunExecutor {
         // PR author's description/body — untrusted; assemblePrompt wraps +
         // truncates it. Omitted when the PR has no body.
         ...(pull.body ? { prDescription: pull.body } : {}),
+        // Derived intent (untrusted; wrapped in the prompt). Omitted when the
+        // classifier failed/was unavailable → prompt identical to the no-intent shape.
+        ...(intent ? { intent: toPromptIntent(intent.record) } : {}),
         task,
         sessionId: `${repo.owner}/${repo.name}#${pull.number}:${agent.name}`,
         onEvent: (e) => runLog.event(e.kind, e.msg, e.data),
@@ -213,6 +229,25 @@ export class ReviewRunExecutor {
       const { tokensIn, tokensOut, costUsd, grounding } = outcome;
 
       const keptFindings = outcome.review.findings;
+      const callLog: Record<string, unknown> = {
+        provider: agent.provider,
+        model: agent.model,
+        intent: intent ? intent.mode : 'none',
+        prompt_sections: {
+          system_chars: outcome.assembly.system.length,
+          pr_description_chars: outcome.assembly.pr_description?.length ?? 0,
+          intent_chars: outcome.assembly.intent?.length ?? 0,
+          repo_map_chars: outcome.assembly.repo_map?.length ?? 0,
+          callers_chars: outcome.assembly.callers?.length ?? 0,
+          diff_files: diff.files.length,
+        },
+        est_tokens_in: this.container.tokenizer.count(`${outcome.assembly.system}\n${outcome.assembly.user}`),
+        tokens_in: tokensIn,
+        tokens_out: tokensOut,
+        cost_usd: costUsd,
+        scope_dropped: outcome.scopeDropped.length,
+        out_of_scope_signal: outcome.scopeSignal !== null,
+      };
 
       // ---- Persist review + findings ----------------------------------------
       const review = await this.repo.insertReview({
@@ -279,7 +314,9 @@ export class ReviewRunExecutor {
         })),
         raw_output: outcome.raw,
         memory_pulled: [],
-        specs_read: [],
+        specs_read: (intent?.record.sources ?? [])
+          .filter((s) => s.kind === 'spec' && s.status === 'used')
+          .map((s) => s.ref),
         // Persisted log = the run's FULL event buffer (incl. shared pre-work:
         // diff load + intent), not just events recorded inside this method.
         log: runLog.logFor(runId),
@@ -288,7 +325,7 @@ export class ReviewRunExecutor {
       await this.repo.saveRunTrace(runId, trace);
       this.container.runBus.complete(runId);
 
-      return { review, findings: findingRows, grounding, raw: outcome.review };
+      return { review, findings: findingRows, grounding, raw: outcome.review, callLog };
     } catch (err) {
       // Failure/cancel: persist status + the error text + the log-so-far so the
       // run (and WHY it failed) is visible on the UI after a reload.

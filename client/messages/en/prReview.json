@@ -9,7 +9,8 @@
     "replyToAuthor": "Reply to author",
     "replyPlaceholder": "Reply to the author about this finding…",
     "sendReply": "Send reply",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "outsideScope": "Outside PR scope"
   },
   "trifecta": {
     "lethal": "LETHAL TRIFECTA — ALL 3 PRESENT",
@@ -112,5 +113,26 @@
     "goToReview": "Jump to this run’s findings below",
     "openTrace": "Open run trace & logs",
     "deleteRun": "Delete run"
+  },
+  "intent": {
+    "title": "Intent",
+    "inScope": "In scope",
+    "outOfScope": "Out of scope",
+    "riskAreas": "Risk areas",
+    "confidence": "{level} confidence · {value}%",
+    "level": {
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "missingContext": "Missing context / unavailable sources",
+    "sources": "Sources",
+    "stale": "Outdated — PR changed",
+    "rederive": "Re-derive intent",
+    "deriving": "Deriving…",
+    "derive": "Derive intent",
+    "notDerived": "Intent not derived yet",
+    "none": "None",
+    "error": "Could not derive intent."
   }
 }
