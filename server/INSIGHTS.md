@@ -25,3 +25,15 @@ Evidence: `.claude/skills/onion-architecture/references/enforcement.md`
 ## 2026-11-30 — [Context] Existing layering violations (baseline for an arch check)
 A draft dependency-cruiser config (onion rules, not installed in `server/`) reports 12 violations on 8 edges: `modules/{pulls,settings,polling,workspace}/routes.ts` import `db/schema` + `drizzle-orm` directly; `modules/repo-intel/service.ts` imports `adapters/astgrep` and `adapters/codeindex/extract`; `adapters/{depgraph,astgrep}` import `modules/repo-intel/constants`. If the check is installed, record these as a baseline instead of failing CI.
 Evidence: `.claude/skills/onion-architecture/references/enforcement.md`
+
+## 2026-12-03 — [Mistake] Integration tests without an `openrouter` override hit the REAL classifier with the developer's key
+`ReviewRunExecutor` now calls `container.intent.ensureFresh` before agents; its default model is `openrouter/deepseek-v4-flash`. `*.it.test.ts` that only override `openai`/`anthropic` fall through to `LocalSecretsProvider` (`~/.devdigest/secrets.json`): with an OpenRouter key present, a real paid call is made and `reviews.it.test` "finding actions" times out (`waitForPrRuns` 10s) in the full run (passes alone). With no key the classifier degrades instantly and all 29 pass (verified with `HOME` pointed at an empty dir). New review it-tests should inject `llm.openrouter` (MockLLMProvider with `structuredBySchema`) or a `secrets` override.
+Evidence: server/test/reviews.it.test.ts:113, server/src/modules/intent/service.ts
+
+## 2026-12-03 — [Decision] `pr_intent.intent` column kept; contract field is `summary`
+Renaming the column would trigger drizzle-kit's interactive rename prompt, so `IntentRepository` maps `intent` <-> `summary`. Intent is cached by `head_sha`; `stale` is computed on read (`row.head_sha !== pull.head_sha`). Links to other hosts/repos are never fetched (`unavailable` + `external_not_fetched`); `reviews` no longer owns `pr_intent` (old `upsertIntent`/`getIntent` removed). Corrects: 2026-11-24 — Leftovers for later milestones (`pr_intent` is now used).
+Evidence: server/src/modules/intent/repository.ts, server/src/modules/intent/sources.ts
+
+## 2026-12-03 — [Context] On macOS `sed -i` needs an empty suffix
+`sed -i "s|a|b|" file` silently treats the script as the backup suffix and errors; use `sed -i '' …` or a python replace when scripting edits here.
+Evidence: n/a (shell behaviour)

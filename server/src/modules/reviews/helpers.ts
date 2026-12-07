@@ -2,12 +2,25 @@
  * Pure helpers for the review service (side-effect free; operate purely on
  * their arguments — no DB / network / `this`).
  */
-import type { Finding } from '@devdigest/shared';
+import type { Finding, PrIntentRecord } from '@devdigest/shared';
+import type { PromptIntent } from '@devdigest/reviewer-core';
 import type { FindingRow, PullRow, ReviewRow } from './repository.js';
 
 // reduceReviews + sliceDiff live in @devdigest/reviewer-core (pure engine logic
 // shared with the CI runner); re-exported here for backward-compatible imports.
 export { reduceReviews, sliceDiff } from '@devdigest/reviewer-core';
+
+/** Map the stored intent record to reviewer-core's plain prompt type. */
+export function toPromptIntent(r: PrIntentRecord): PromptIntent {
+  return {
+    summary: r.summary,
+    inScope: r.in_scope,
+    outOfScope: r.out_of_scope,
+    riskAreas: r.risk_areas,
+    confidence: r.confidence,
+    missingContext: r.missing_context,
+  };
+}
 
 export interface ReviewDtoFinding extends Finding {
   review_id: string;
@@ -46,6 +59,7 @@ export function findingRowToDto(row: FindingRow): ReviewDtoFinding {
     kind: (row.kind as Finding['kind']) ?? 'finding',
     trifecta_components: (row.trifectaComponents as Finding['trifecta_components']) ?? null,
     evidence: null,
+    scope: (row.scope as Finding['scope']) ?? null,
     review_id: row.reviewId,
     accepted_at: row.acceptedAt?.toISOString() ?? null,
     dismissed_at: row.dismissedAt?.toISOString() ?? null,
