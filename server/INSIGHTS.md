@@ -45,3 +45,7 @@ Evidence: server/src/modules/conventions/service.ts, server/src/adapters/mocks.t
 ## 2026-12-07 — [Context] Global rate limit is off under `NODE_ENV=test`, so 429 is not integration-testable
 `app.ts` registers `@fastify/rate-limit` only when `nodeEnv !== 'test'`; the MCP adapter's 429 mapping (Retry-After) is covered with a fake API in `mcp/`, not against the real route.
 Evidence: server/src/app.ts:109
+
+## 2026-12-08 — [Decision] Review-run it-tests get `llm` via `test/helpers/llm.ts` `reviewRunLlm`
+Fixes the 2026-12-03 mistake: `reviewRunLlm(provider, structured)` always adds a mocked `openrouter` (structuredBySchema `IntentClassification`), so no review-run test can reach the network whatever is in `~/.devdigest/secrets.json`. Use it instead of hand-rolling `llm: { [provider]: ... }` in any test that starts a review run.
+Evidence: server/test/helpers/llm.ts, server/test/reviews.it.test.ts
