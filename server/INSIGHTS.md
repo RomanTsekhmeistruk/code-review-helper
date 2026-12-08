@@ -37,3 +37,11 @@ Evidence: server/src/modules/intent/repository.ts, server/src/modules/intent/sou
 ## 2026-12-03 — [Context] On macOS `sed -i` needs an empty suffix
 `sed -i "s|a|b|" file` silently treats the script as the backup suffix and errors; use `sed -i '' …` or a python replace when scripting edits here.
 Evidence: n/a (shell behaviour)
+
+## 2026-12-07 — [Decision] `conventions` module has a `ports.ts` and a structural mock
+`ConventionsService` takes a `ConventionsStore` (port) and the `repoIntel` facade instead of the whole container, so its unit test needs no Docker. `MockConventionsStore` in `adapters/mocks.ts` satisfies the port structurally and does not import from `modules/**` (onion rule: adapters never import modules). `extractor` is `'available'` only when stored rows exist, else `'not_available'` (extractor ships in M2); null evidence/confidence map to ''/0 in the repository. `RepoConventions` is not mirrored to the client copy.
+Evidence: server/src/modules/conventions/service.ts, server/src/adapters/mocks.ts
+
+## 2026-12-07 — [Context] Global rate limit is off under `NODE_ENV=test`, so 429 is not integration-testable
+`app.ts` registers `@fastify/rate-limit` only when `nodeEnv !== 'test'`; the MCP adapter's 429 mapping (Retry-After) is covered with a fake API in `mcp/`, not against the real route.
+Evidence: server/src/app.ts:109

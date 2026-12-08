@@ -1,0 +1,53 @@
+# mcp suite — the stdio MCP server (@devdigest/mcp, `devdigest-mcp`).
+# Hermetic: a fake API replaces the Fastify server (no DB, no LLM). Uses npm.
+#
+# server/src/vendor/shared/** and reviewer-core/src/** are path-filtered
+# because mcp aliases @devdigest/shared and @devdigest/reviewer-core/* to them.
+# specs/devdigest-mcp.md is the source of truth asserted by the tools/list test.
+name: mcp
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mcp/**'
+      - 'server/src/vendor/shared/**'
+      - 'reviewer-core/src/**'
+      - 'specs/devdigest-mcp.md'
+      - '.github/workflows/mcp.yml'
+  pull_request:
+    paths:
+      - 'mcp/**'
+      - 'server/src/vendor/shared/**'
+      - 'reviewer-core/src/**'
+      - 'specs/devdigest-mcp.md'
+      - '.github/workflows/mcp.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mcp
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mcp/package-lock.json
+
+      - run: npm ci
+
+      - run: npm run typecheck
+
+      - run: npm test

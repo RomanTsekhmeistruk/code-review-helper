@@ -45,10 +45,20 @@ const SCOPE_RULE =
   'something outside that intent. `scope` is a label only: it NEVER changes a finding’s ' +
   'severity, confidence or whether you report a real defect.';
 
+/**
+ * Break any `<untrusted ...>` / `</untrusted>` tag (case-insensitive, optional
+ * whitespace/newlines, with or without attributes or a closing `>`) by
+ * escaping its `<`. `</untrusted>` becomes `<\/untrusted>` as before.
+ */
+export function neutralizeUntrustedTags(text: string): string {
+  return text.replace(/<(?=\s*\/?\s*untrusted)/gi, '<\\');
+}
+
 export function wrapUntrusted(label: string, content: string): string {
-  // strip any attempt to close our own delimiter
-  const safe = content.replaceAll('</untrusted>', '<\\/untrusted>');
-  return `<untrusted source="${label}">\n${safe}\n</untrusted>`;
+  // label is interpolated into an attribute: keep it to a safe charset
+  const safeLabel = label.replace(/[^A-Za-z0-9_.:-]/g, '_');
+  const safe = neutralizeUntrustedTags(content);
+  return `<untrusted source="${safeLabel}">\n${safe}\n</untrusted>`;
 }
 
 /** Cap the PR description so a huge author body can't blow the token budget. */

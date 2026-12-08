@@ -20,3 +20,7 @@ The first commit is a "squashed snapshot"; `git blame` rarely explains intent. P
 
 ## 2026-11-30 — pr-self-review: verdict is computed by script, not by the model
 `.claude/skills/pr-self-review/` splits the gate into deterministic layers (`static-checks.awk`, typecheck) and LLM review, and `finalize.sh` alone computes PASS/BLOCKED (criticals without a quoted line + rule are downgraded to major). The report is bound to a working-tree fingerprint, so any edit makes it stale for the `gh pr create` hook (`.claude/settings.json`). The hook only guards the local path; a hard merge stop needs a required commit status in branch protection (not configured). awk gotcha: `-F'\t'` does not set OFS — pass `-v OFS='\t'` or `print a,b` joins with spaces. Static rules skip the skill's own `scripts/` dir because it contains the patterns as text.
+
+## 2026-12-07 — [Context] `mcp/` is a fifth package (npm) that consumes server and reviewer-core sources by alias
+`mcp/` (`@devdigest/mcp`, stdio MCP server) aliases `@devdigest/shared` to `server/src/vendor/shared` and `@devdigest/reviewer-core/*` to `reviewer-core/src/*`, so changes to those contracts/`wrapUntrusted` can break `mcp` typecheck/tests; `.github/workflows/mcp.yml` path-filters both. The `confirm`/`dry_run` gate lives in the MCP server only (the API's `POST /pulls/:id/review` does not enforce it). The `/pr-self-review` gate is intentionally not extended to `mcp/`.
+Evidence: mcp/tsconfig.json, .github/workflows/mcp.yml, specs/devdigest-mcp.plan.md

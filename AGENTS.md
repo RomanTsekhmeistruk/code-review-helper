@@ -9,13 +9,14 @@ Node 22 (CI-pinned, no `engines`) · pnpm ≥10 · TypeScript 5.9 · Zod **3.x**
 - `server/`        API + DB + repo-intel indexer → [server/AGENTS.md](server/AGENTS.md)
 - `client/`        Next.js studio UI             → [client/AGENTS.md](client/AGENTS.md)
 - `reviewer-core/` pure review engine (no I/O)   → [reviewer-core/AGENTS.md](reviewer-core/AGENTS.md)
+- `mcp/`           stdio MCP server (HTTP client of the API) → [mcp/AGENTS.md](mcp/AGENTS.md)
 - `e2e/`           agent-browser UI flows        → [e2e/AGENTS.md](e2e/AGENTS.md)
 
 Before editing files in a package, read that package's AGENTS.md and its `INSIGHTS.md` (short, dated lessons from past sessions). At the end of a task, run `/engineering-insights` to append new non-obvious findings to that package's `INSIGHTS.md`; do not skip this step.
 
 ## Commands
 - Full stack from zero: `./scripts/dev.sh` (flags: `--no-seed` `--no-client` `--db-only`)
-- Per package: `pnpm test` / `pnpm typecheck` in server, client · `npm test` / `npm run typecheck` in reviewer-core, e2e
+- Per package: `pnpm test` / `pnpm typecheck` in server, client · `npm test` / `npm run typecheck` in reviewer-core, mcp, e2e
 
 ## Before opening a PR
 Run `/pr-self-review` ([skill](.claude/skills/pr-self-review/SKILL.md)). Any critical finding = BLOCKED: do not open the PR or merge. A hook blocks `gh pr create` without a fresh passing report.

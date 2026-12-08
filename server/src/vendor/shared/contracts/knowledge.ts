@@ -151,6 +151,26 @@ export const ConventionCandidate = z.object({
 });
 export type ConventionCandidate = z.infer<typeof ConventionCandidate>;
 
+/**
+ * `GET /repos/:id/conventions` — stored convention candidates plus top-ranked
+ * sample files from repo-intel. `extractor` is 'not_available' until the
+ * extractor ships (M2): the table is then empty and only `samples` is useful.
+ * Server-side contract only (not mirrored to the client copy: no UI uses it).
+ */
+export const RepoConventions = z.object({
+  repo_id: z.string(),
+  extractor: z.enum(['not_available', 'available']),
+  /** Number of stored conventions for the repo (before `limit`). */
+  total: z.number().int(),
+  conventions: z.array(ConventionCandidate),
+  samples: z.object({
+    paths: z.array(z.string()),
+    /** repo-intel index status; null when it could not be read or samples were not requested. */
+    index_status: z.enum(['full', 'partial', 'degraded', 'failed']).nullable(),
+  }),
+});
+export type RepoConventions = z.infer<typeof RepoConventions>;
+
 // ---- Agents ----
 // 'openrouter' routes through the OpenAI-compatible API (OpenAIProvider with a
 // custom baseURL) — used by the CI runner for cheap models (DeepSeek/GLM/MiniMax).
