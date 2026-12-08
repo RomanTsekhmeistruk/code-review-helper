@@ -27,6 +27,8 @@ import { AgentsRepository } from '../modules/agents/repository.js';
 import { ReviewRepository } from '../modules/reviews/repository.js';
 import { IntentRepository } from '../modules/intent/repository.js';
 import { IntentService } from '../modules/intent/service.js';
+import { ConventionsRepository } from '../modules/conventions/repository.js';
+import { ConventionsService } from '../modules/conventions/service.js';
 import type { RepoIntel } from '../modules/repo-intel/types.js';
 import { RepoIntelService } from '../modules/repo-intel/service.js';
 import { type DepGraph, DepCruiseGraph } from '../adapters/depgraph/index.js';
@@ -76,6 +78,8 @@ export class Container {
   private _reviewRepo?: ReviewRepository;
   private _intentRepo?: IntentRepository;
   private _intent?: IntentService;
+  private _conventionsRepo?: ConventionsRepository;
+  private _conventions?: ConventionsService;
   private _repoIntel?: RepoIntel;
   private _depgraph?: DepGraph;
   private _tokenizer?: Tokenizer;
@@ -113,6 +117,15 @@ export class Container {
   /** PR intent facade — other modules (reviews) call this, never the repository. */
   get intent(): IntentService {
     return (this._intent ??= new IntentService(this));
+  }
+
+  get conventionsRepo(): ConventionsRepository {
+    return (this._conventionsRepo ??= new ConventionsRepository(this.db));
+  }
+
+  /** Conventions read-model (stored rules + repo-intel sample files). */
+  get conventions(): ConventionsService {
+    return (this._conventions ??= new ConventionsService(this.conventionsRepo, this.repoIntel));
   }
 
   get codeIndex(): CodeIndex {

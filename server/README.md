@@ -76,6 +76,7 @@ flowchart TB
   end
   subgraph Intel["Repo intelligence"]
     repoIntel["repo-intel<br/>/repos/:id/index-state · /resync"]
+    conventions["conventions<br/>/repos/:id/conventions"]
   end
   subgraph Platform["Platform"]
     settings["settings<br/>/settings · /providers"]

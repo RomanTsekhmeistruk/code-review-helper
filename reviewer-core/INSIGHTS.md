@@ -13,3 +13,7 @@ Evidence: reviewer-core/src/prompt.ts, reviewer-core/test/prompt.test.ts
 ## 2026-12-03 — [Decision] Scope filter keeps exactly one serious out-of-scope finding; scope rule only with intent
 `applyScopeFilter` drops `scope:'out_of_scope'` findings but keeps the single most serious one (CRITICAL, or WARNING in security/bug; ties by severity then confidence) so an author-derived (untrusted) intent can never silence a real defect. `SCOPE_RULE` is appended in `assemblePrompt` only when `intent` is passed, so the no-intent prompt stays byte-identical. Score is recomputed after the filter.
 Evidence: reviewer-core/src/scope.ts, reviewer-core/src/prompt.ts
+
+## 2026-12-07 — [Decision] `wrapUntrusted` escapes the `<` of any `<untrusted` / `</untrusted` look-alike
+The old exact-match `replaceAll('</untrusted>')` was bypassable (`</UNTRUSTED>`, `</untrusted >`, `</ untrusted>`, `<untrusted source=..>`, newline inside). Now `neutralizeUntrustedTags` (regex lookahead `<(?=\s*\/?\s*untrusted)`, case-insensitive) prefixes a backslash, so `</untrusted>` still renders as `<\/untrusted>` (no existing test/snapshot changed). `label` is restricted to `[A-Za-z0-9_.:-]`. mcp reuses `neutralizeUntrustedTags` for short inline fields.
+Evidence: reviewer-core/src/prompt.ts, reviewer-core/test/prompt.test.ts

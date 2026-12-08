@@ -1,0 +1,56 @@
+import { AGENT_ID, PR_ID } from './fake-api.js';
+
+export const finding = (i: number, over: Record<string, unknown> = {}) => ({
+  id: `f${i}`,
+  severity: 'WARNING',
+  category: 'bug',
+  title: `Finding ${i}`,
+  file: `src/f${i}.ts`,
+  start_line: i,
+  end_line: i + 1,
+  rationale: `why ${i} ` + 'r'.repeat(800),
+  suggestion: `fix ${i}`,
+  confidence: 0.5,
+  kind: 'finding',
+  accepted_at: null,
+  dismissed_at: null,
+  review_id: 'rv',
+  ...over,
+});
+
+export const review = (id: string, over: Record<string, unknown> = {}) => ({
+  id,
+  pr_id: PR_ID,
+  agent_id: AGENT_ID,
+  run_id: `run-${id}`,
+  agent_name: 'Security',
+  kind: 'review',
+  verdict: 'comment',
+  summary: 's',
+  score: 70,
+  model: 'm',
+  grounding: null,
+  created_at: '2026-12-01T10:00:00.000Z',
+  findings: [] as unknown[],
+  ...over,
+});
+
+export const run = (id: string, over: Record<string, unknown> = {}) => ({
+  run_id: id,
+  agent_id: AGENT_ID,
+  agent_name: 'Security',
+  provider: 'openai',
+  model: 'm',
+  status: 'done',
+  error: null,
+  duration_ms: 1,
+  tokens_in: 1,
+  tokens_out: 1,
+  findings_count: 0,
+  grounding: null,
+  ran_at: null,
+  score: null,
+  blockers: null,
+  cost_usd: null,
+  ...over,
+});

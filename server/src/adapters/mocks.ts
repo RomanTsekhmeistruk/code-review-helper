@@ -31,6 +31,7 @@ import type {
   AuthWorkspace,
   SecretsProvider,
   SecretKey,
+  ConventionCandidate,
 } from '@devdigest/shared';
 import { parseUnifiedDiff } from './git/diff-parser.js';
 
@@ -326,5 +327,27 @@ export class MockSecretsProvider implements SecretsProvider {
   constructor(private secrets: Partial<Record<string, string>> = {}) {}
   async get(key: SecretKey): Promise<string | undefined> {
     return this.secrets[key as string];
+  }
+}
+
+// ---------- Mock ConventionsStore (structurally satisfies modules/conventions/ports.ts) ----------
+export class MockConventionsStore {
+  /**
+   * @param repos  `${workspaceId}:${repoId}` keys of repos that exist
+   * @param byRepo stored conventions keyed by repo id
+   */
+  constructor(
+    private repos: Set<string> = new Set(),
+    private byRepo: Record<string, ConventionCandidate[]> = {},
+  ) {}
+  async repoExists(workspaceId: string, repoId: string): Promise<boolean> {
+    return this.repos.has(`${workspaceId}:${repoId}`);
+  }
+  async listForRepo(
+    repoId: string,
+    limit: number,
+  ): Promise<{ items: ConventionCandidate[]; total: number }> {
+    const all = this.byRepo[repoId] ?? [];
+    return { items: all.slice(0, limit), total: all.length };
   }
 }
